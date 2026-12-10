@@ -30,10 +30,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract MENTOR project
+      - name: Extract MENTOR v72 project
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
-          test -n "$ZIP_FILE"
+          ZIP_FILE="./MENTOR_v72_source_preflight.zip"
+          test -f "$ZIP_FILE"
           unzip -q "$ZIP_FILE" -d extracted
           SETTINGS=$(find extracted -name settings.gradle -print -quit)
           test -n "$SETTINGS"
@@ -47,7 +47,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: MENTOR-v67-debug-apk
+          name: MENTOR-v72-debug-apk
           path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
