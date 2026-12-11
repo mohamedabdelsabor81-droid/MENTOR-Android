@@ -4,10 +4,10 @@ name: Build MENTOR Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, master]
 
 jobs:
-  build:
+  build-debug-apk:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,32 +22,37 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK
+      - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
 
-      - name: Set up Gradle
+      - name: Extract MENTOR v73 source
+        run: |
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'MENTOR_v73_public_beta_source*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "MENTOR v73 ZIP file not found"
+            exit 1
+          fi
+          mkdir -p v73-source
+          unzip -q "$ZIP_FILE" -d v73-source
+          test -f v73-source/MENTOR_v73_android_project/app/build.gradle
+
+      - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract MENTOR v72 project
-        run: |
-          ZIP_FILE="./MENTOR_v72_source_preflight.zip"
-          test -f "$ZIP_FILE"
-          unzip -q "$ZIP_FILE" -d extracted
-          SETTINGS=$(find extracted -name settings.gradle -print -quit)
-          test -n "$SETTINGS"
-          echo "PROJECT_DIR=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+      - name: Verify v73 source
+        working-directory: v73-source/MENTOR_v73_android_project
+        run: bash scripts/verify_source.sh
 
-      - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          gradle --no-daemon :app:assembleDebug
+      - name: Build MENTOR v73 APK
+        working-directory: v73-source/MENTOR_v73_android_project
+        run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload APK
+      - name: Upload v73 APK
         uses: actions/upload-artifact@v4
         with:
-          name: MENTOR-v72-debug-apk
-          path: extracted/**/app/build/outputs/apk/debug/app-debug.apk
+          name: MENTOR-v73-public-beta-debug-apk
+          path: v73-source/MENTOR_v73_android_project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
